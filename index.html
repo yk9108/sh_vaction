@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>겨울방학 계획 관리 2027</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#1f2937;--sub:#6b7280;--line:#e5e7eb;--brand:#4f46e5;--ok:#10b981}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:var(--brand);color:#fff;padding:16px 20px}
+header h1{margin:0;font-size:20px}
+header p{margin:4px 0 0;font-size:13px;opacity:.85}
+nav{display:flex;gap:6px;padding:10px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{flex:1;padding:9px;border:none;border-radius:8px;background:#eef2ff;color:var(--brand);font:inherit;font-weight:600;cursor:pointer}
+nav button.on{background:var(--brand);color:#fff}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.card h2{margin:0 0 12px;font-size:16px}
+.card h3{margin:14px 0 6px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.center{text-align:center}
+.grow{flex:1;min-width:0}
+.s{font-size:13px;color:var(--sub);margin:4px 0}
+.t{font-weight:600}
+input,select,textarea{padding:9px 10px;border:1px solid #d1d5db;border-radius:8px;font:inherit;background:#fff;max-width:100%}
+input[type=number]{width:100px}
+button.btn{padding:9px 14px;border:none;border-radius:8px;background:var(--brand);color:#fff;font:inherit;cursor:pointer}
+button.btn:disabled{opacity:.4;cursor:default}
+button.ghost{background:#eef2ff;color:var(--brand)}
+button.danger{background:#fee2e2;color:#b91c1c}
+.item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;margin-bottom:8px;border:1px solid var(--line)}
+.item.study{background:#eff6ff}
+.item.life{background:#fffbeb}
+.item.rest{background:#f0fdf4}
+.item input[type=checkbox]{width:20px;height:20px}
+.bar{height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:12px 0 4px}
+.bar div{height:100%;background:var(--ok);transition:width .3s}
+.timer{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub)}
+.grid input,.grid select{width:100%}
+.grid4{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#f9fafb;border-radius:10px;padding:12px;text-align:center}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--sub)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.hd{font-size:12px;color:var(--sub)}
+.cell{border:none;border-radius:8px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;cursor:pointer;background:#f3f4f6}
+.cell small{font-size:10px;color:var(--sub)}
+.cell.great{background:#bbf7d0}
+.cell.ok{background:#fde68a}
+.cell.low{background:#fecaca}
+.cell.off{background:transparent;color:#d1d5db;cursor:default}
+.legend{font-size:12px;color:var(--sub);margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:7px;border-bottom:1px solid var(--line);text-align:center}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.grid4{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>겨울방학 계획 관리</h1>
+  <p>2027.01.07 ~ 2027.02.28 · 데이터는 이 브라우저에 저장됩니다</p>
+</header>
+<nav>
+  <button data-tab="today" class="on">오늘 체크</button>
+  <button data-tab="plan">계획표</button>
+  <button data-tab="status">현황·백업</button>
+</nav>
+<main id="view"></main>
+
+<script>
+const START = "2027-01-07", END = "2027-02-28", KEY = "winter-plan-2027";
+const TYPE_LABEL = {study:"📘 공부", life:"🏠 생활", rest:"☕ 휴식"};
+const DAYS_LABEL = {all:"매일", weekday:"평일만", weekend:"주말만"};
+const DOW = ["일","월","화","수","목","금","토"];
+
+// 기본 예시 계획 (계획표 탭에서 자유롭게 수정 가능)
+const DEFAULT_PLAN = [
+  {id:"p1", start:"07:00", end:"07:30", title:"기상 · 아침 준비", type:"life",  days:"all",     subject:""},
+  {id:"p2", start:"08:00", end:"10:00", title:"수학 문제풀이",     type:"study", days:"all",     subject:"수학"},
+  {id:"p3", start:"10:10", end:"12:00", title:"영어 단어·독해",    type:"study", days:"all",     subject:"영어"},
+  {id:"p4", start:"12:00", end:"13:00", title:"점심",              type:"life",  days:"all",     subject:""},
+  {id:"p5", start:"13:00", end:"15:00", title:"과학 개념 정리",    type:"study", days:"all",     subject:"과학"},
+  {id:"p6", start:"15:00", end:"15:30", title:"휴식 (스마트폰 금지)", type:"rest", days:"all",   subject:""},
+  {id:"p7", start:"15:30", end:"17:30", title:"국어 · 한국사 독서", type:"study", days:"weekday", subject:"국어"},
+  {id:"p8", start:"19:00", end:"21:00", title:"오답 정리 · 내일 준비", type:"study", days:"all", subject:"복습"},
+  {id:"p9", start:"22:30", end:"23:00", title:"취침 준비",         type:"life",  days:"all",     subject:""}
+];
+
+// 날짜 목록
+function parseD(s){const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);}
+function fmt(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+const DATES = [];
+(function(){ let d = parseD(START); const e = parseD(END); while(d <= e){ DATES.push(fmt(d)); d.setDate(d.getDate()+1); } })();
+
+// 저장 데이터
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && Array.isArray(s.plan) && s.records && typeof s.records === "object") return s;
+  }catch(e){}
+  return {plan: JSON.parse(JSON.stringify(DEFAULT_PLAN)), records:{}, timer:null};
+}
+let state = load();
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch(e){ alert("저장에 실패했습니다. 브라우저 저장공간을 확인하세요."); }
+}
+
+// 계산 도우미
+function isWeekend(ds){const w = parseD(ds).getDay(); return w===0 || w===6;}
+function appliesTo(p, ds){
+  if(p.days==="all") return true;
+  return p.days==="weekday" ? !isWeekend(ds) : isWeekend(ds);
+}
+function dayItems(ds){
+  return state.plan.filter(p => appliesTo(p, ds)).sort((a,b)=>a.start.localeCompare(b.start));
+}
+function toMin(t){const[h,m]=t.split(":").map(Number); return h*60+m;}
+function durMin(p){return Math.max(0, toMin(p.end) - toMin(p.start));}
+function getRec(ds){return state.records[ds] || {done:{}, pure:0, memo:""};}
+function rec(ds){
+  if(!state.records[ds]) state.records[ds] = {done:{}, pure:0, memo:""};
+  return state.records[ds];
+}
+function dayStats(ds){
+  const items = dayItems(ds), r = getRec(ds);
+  const done = items.filter(p => r.done[p.id]).length;
+  return {
+    total: items.length,
+    done,
+    rate: items.length ? done/items.length : 0,
+    studyPlan: items.filter(p=>p.type==="study").reduce((s,p)=>s+durMin(p),0),
+    pure: r.pure || 0
+  };
+}
+function clampPure(v){ return Math.max(0, Math.min(1440, isNaN(v) ? 0 : v)); }
+function fmtH(min){ return `${Math.floor(min/60)}시간 ${min%60}분`; }
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function opts(obj, sel){ return Object.entries(obj).map(([k,l]) => `<option value="${k}" ${k===sel?"selected":""}>${l}</option>`).join(""); }
+
+// 화면 상태
+let curTab = "today";
+let curDate = (() => { const t = fmt(new Date()); return DATES.includes(t) ? t : START; })();
+let editingId = null;
+const view = document.getElementById("view");
+
+function setTab(t){
+  curTab = t;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  render();
+}
+function render(){
+  if(curTab==="today") renderToday();
+  else if(curTab==="plan") renderPlan();
+  else renderStatus();
+}
+function commit(){ save(); render(); }
+function move(n){
+  const i = Math.max(0, Math.min(DATES.length-1, DATES.indexOf(curDate) + n));
+  curDate = DATES[i];
+  render();
+}
+
+// 오늘 체크
+function renderToday(){
+  const ds = curDate, items = dayItems(ds), r = getRec(ds), st = dayStats(ds);
+  const idx = DATES.indexOf(ds), pct = Math.round(st.rate*100);
+  const list = items.length ? items.map(p => `
+    <label class="item ${p.type}">
+      <input type="checkbox" data-done="${esc(p.id)}" ${r.done[p.id] ? "checked" : ""}>
+      <div class="grow">
+        <div class="t">${esc(p.start)}–${esc(p.end)} · ${esc(p.title)}</div>
+        <div class="s">${TYPE_LABEL[p.type]}${p.subject ? " · " + esc(p.subject) : ""}${p.type==="study" ? " · 계획 " + durMin(p) + "분" : ""}</div>
+      </div>
+    </label>`).join("")
+    : `<p class="s">이 날짜에 적용되는 계획이 없습니다. 계획표 탭에서 등록하세요.</p>`;
+
+  view.innerHTML = `
+    <div class="card">
+      <div class="row between">
+        <button class="btn ghost" data-act="prev" ${idx<=0?"disabled":""}>◀ 이전</button>
+        <input type="date" id="dpick" value="${ds}" min="${START}" max="${END}">
+        <button class="btn ghost" data-act="next" ${idx>=DATES.length-1?"disabled":""}>다음 ▶</button>
+      </div>
+      <h2 class="center" style="margin-top:12px">${ds} (${DOW[parseD(ds).getDay()]})</h2>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+      <p class="s center">계획 준수 ${st.done}/${st.total} (${pct}%)</p>
+    </div>
+
+    <div class="card">
+      <h2>오늘의 계획 체크</h2>
+      ${list}
+    </div>
+
+    <div class="card">
+      <h2>순수 공부시간</h2>
+      <p class="s">쉬는 시간, 스마트폰, 식사 시간을 뺀 실제 집중 시간만 입력하세요. 계획 공부시간은 ${st.studyPlan}분입니다.</p>
+      <div class="row">
+        <input type="number" id="pure" min="0" max="1440" value="${r.pure||0}"> <span>분</span>
+        <button class="btn" data-act="savePure">저장</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost" data-act="add" data-n="10">+10분</button>
+        <button class="btn ghost" data-act="add" data-n="30">+30분</button>
+        <button class="btn ghost" data-act="add" data-n="60">+60분</button>
+      </div>
+      <h3>공부 타이머</h3>
+      <div class="row">
+        <span class="timer" id="timerText">00:00:00</span>
+        ${state.timer
+          ? `<button class="btn danger" data-act="timerStop">측정 종료 (${state.timer.date})</button>`
+          : `<button class="btn" data-act="timerStart">측정 시작</button>`}
+      </div>
+      <p class="s">측정을 종료하면 측정을 시작한 날짜에 순수 공부시간이 자동으로 더해집니다.</p>
+    </div>
+
+    <div class="card">
+      <h2>메모</h2>
+      <textarea id="memo" rows="3" style="width:100%">${esc(r.memo||"")}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" data-act="saveMemo">메모 저장</button></div>
+    </div>`;
+  updateTimerText();
+}
+
+function updateTimerText(){
+  const el = document.getElementById("timerText");
+  if(!el) return;
+  if(!state.timer){ el.textContent = "00:00:00"; return; }
+  const s = Math.floor((Date.now() - state.timer.start) / 1000);
+  el.textContent = [Math.floor(s/3600), Math.floor(s/60)%60, s%60].map(v => String(v).padStart(2,"0")).join(":");
+}
+function stopTimer(){
+  if(!state.timer) return;
+  const m = Math.round((Date.now() - state.timer.start) / 60000);
+  const r = rec(state.timer.date);
+  r.pure = clampPure((r.pure||0) + m);
+  state.timer = null;
+  commit();
+}
+
+// 계획표
+function renderPlan(){
+  const rows = [...state.plan].sort((a,b)=>a.start.localeCompare(b.start)).map(p => `
+    <div class="item ${p.type}">
+      <div class="grow">
+        <div class="t">${esc(p.start)}–${esc(p.end)} · ${esc(p.title)}</div>
+        <div class="s">${TYPE_LABEL[p.type]} · ${DAYS_LABEL[p.days]}${p.subject ? " · " + esc(p.subject) : ""} · ${durMin(p)}분</div>
+      </div>
+      <button class="btn ghost" data-act="editPlan" data-id="${esc(p.id)}">수정</button>
+      <button class="btn danger" data-act="delPlan" data-id="${esc(p.id)}">삭제</button>
+    </div>`).join("");
+  const ed = editingId ? state.plan.find(p => p.id === editingId) : null;
+  const v = ed || {start:"09:00", end:"10:00", title:"", type:"study", days:"all", subject:""};
+
+  view.innerHTML = `
+    <div class="card">
+      <h2>${ed ? "계획 수정" : "계획 등록"}</h2>
+      <div class="grid">
+        <label>시작 시간<input type="time" id="f-start" value="${v.start}"></label>
+        <label>종료 시간<input type="time" id="f-end" value="${v.end}"></label>
+        <label>활동명<input type="text" id="f-title" value="${esc(v.title)}" placeholder="예: 수학 문제풀이"></label>
+        <label>과목<input type="text" id="f-subject" value="${esc(v.subject)}" placeholder="예: 수학"></label>
+        <label>종류<select id="f-type">${opts(TYPE_LABEL, v.type)}</select></label>
+        <label>적용 요일<select id="f-days">${opts(DAYS_LABEL, v.days)}</select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" data-act="savePlan">${ed ? "수정 저장" : "추가"}</button>
+        ${ed ? `<button class="btn ghost" data-act="cancelEdit">취소</button>` : ""}
+      </div>
+    </div>
+    <div class="card">
+      <h2>등록된 계획 (${state.plan.length}개)</h2>
+      ${rows || `<p class="s">등록된 계획이 없습니다.</p>`}
+      <div class="row" style="margin-top:10px">
+        <button class="btn danger" data-act="resetPlan">기본 예시 계획으로 되돌리기</button>
+      </div>
+    </div>`;
+}
+function savePlan(){
+  const title = document.getElementById("f-title").value.trim();
+  const start = document.getElementById("f-start").value;
+  const end = document.getElementById("f-end").value;
+  if(!title){ alert("활동명을 입력하세요."); return; }
+  if(!start || !end || toMin(end) <= toMin(start)){ alert("종료 시간은 시작 시간보다 늦어야 합니다."); return; }
+  const item = {
+    start, end, title,
+    subject: document.getElementById("f-subject").value.trim(),
+    type: document.getElementById("f-type").value,
+    days: document.getElementById("f-days").value
+  };
+  if(editingId){
+    const p = state.plan.find(x => x.id === editingId);
+    if(p) Object.assign(p, item);
+  } else {
+    state.plan.push({id:"p"+Date.now(), ...item});
+  }
+  editingId = null;
+  commit();
+}
+
+// 현황
+function monthGrid(y, m){
+  const first = new Date(y, m, 1), last = new Date(y, m+1, 0).getDate();
+  let h = `<div class="cal">${DOW.map(d=>`<div class="hd">${d}</div>`).join("")}`;
+  for(let i=0; i<first.getDay(); i++) h += `<div></div>`;
+  for(let d=1; d<=last; d++){
+    const ds = `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    if(!DATES.includes(ds)){ h += `<div class="cell off">${d}</div>`; continue; }
+    const s = dayStats(ds), has = !!state.records[ds];
+    const cls = !has ? "" : s.rate>=1 ? "great" : s.rate>=0.6 ? "ok" : "low";
+    h += `<button class="cell ${cls}" data-act="goto" data-date="${ds}"><span>${d}</span><small>${s.pure ? (s.pure/60).toFixed(1)+"h" : ""}</small></button>`;
+  }
+  return h + "</div>";
+}
+function calcStreak(){
+  let n = 0;
+  for(let i = DATES.length-1; i >= 0; i--){
+    const d = DATES[i];
+    if(!state.records[d]){ if(n>0) break; else continue; }
+    const s = dayStats(d);
+    if(s.total>0 && s.rate===1) n++; else break;
+  }
+  return n;
+}
+function renderStatus(){
+  const recDates = DATES.filter(d => state.records[d]);
+  let total=0, done=0, pure=0, planMin=0;
+  recDates.forEach(d => { const s = dayStats(d); total+=s.total; done+=s.done; pure+=s.pure; planMin+=s.studyPlan; });
+  const rate = total ? Math.round(done/total*100) : 0;
+  const avgPure = recDates.length ? Math.round(pure/recDates.length) : 0;
+  const achieve = planMin ? Math.round(pure/planMin*100) : 0;
+
+  const sy = parseD(START), ey = parseD(END);
+  let cal = "";
+  for(let m = sy.getMonth(); m <= ey.getMonth(); m++){
+    cal += `<h3>${sy.getFullYear()}년 ${m+1}월</h3>` + monthGrid(sy.getFullYear(), m);
+  }
+
+  let weekRows = "";
+  for(let i=0; i<DATES.length; i+=7){
+    const chunk = DATES.slice(i, i+7);
+    let w_pure=0, w_done=0, w_total=0, w_rec=0;
+    chunk.forEach(d => { if(state.records[d]){ const s = dayStats(d); w_rec++; w_pure+=s.pure; w_done+=s.done; w_total+=s.total; } });
+    weekRows += `<tr><td>${i/7+1}주차</td><td>${chunk[0].slice(5)}~${chunk[chunk.length-1].slice(5)}</td><td>${w_rec}/${chunk.length}</td><td>${w_total ? Math.round(w_done/w_total*100) : 0}%</td><td>${(w_pure/60).toFixed(1)}h</td></tr>`;
+  }
+
+  view.innerHTML = `
+    <div class="card">
+      <h2>방학 현황</h2>
+      <div class="grid4">
+        <div class="stat"><b>${recDates.length}/${DATES.length}</b><span>기록한 날</span></div>
+        <div class="stat"><b>${rate}%</b><span>계획 준수율</span></div>
+        <div class="stat"><b>${fmtH(pure)}</b><span>총 순수 공부시간</span></div>
+        <div class="stat"><b>${avgPure}분</b><span>하루 평균 순수 공부</span></div>
+        <div class="stat"><b>${achieve}%</b><span>공부 계획 달성률</span></div>
+        <div class="stat"><b>${calcStreak()}일</b><span>연속 100% 달성</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>달력</h2>
+      <p class="legend">초록 100% · 노랑 60% 이상 · 빨강 60% 미만 · 회색 미기록 (날짜를 누르면 체크 화면으로 이동)</p>
+      ${cal}
+    </div>
+
+    <div class="card">
+      <h2>주간 요약</h2>
+      <table>
+        <tr><th>주차</th><th>기간</th><th>기록일</th><th>준수율</th><th>순수 공부</th></tr>
+        ${weekRows}
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>데이터 백업</h2>
+      <p class="s">데이터는 이 기기·브라우저에만 저장됩니다. 주기적으로 백업 파일을 받아 두세요.</p>
+      <div class="row">
+        <button class="btn" data-act="export">백업 파일 내려받기</button>
+        <label class="btn ghost" style="cursor:pointer">백업 파일 불러오기<input type="file" id="imp" accept=".json,application/json" hidden></label>
+        <button class="btn danger" data-act="resetAll">전체 데이터 지우기</button>
+      </div>
+    </div>`;
+}
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `winter-plan-${fmt(new Date())}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function importData(file){
+  if(!file) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try{
+      const s = JSON.parse(fr.result);
+      if(!Array.isArray(s.plan) || !s.records || typeof s.records !== "object") throw new Error("invalid");
+      if(!confirm("현재 데이터를 이 백업 파일로 덮어쓸까요?")) return;
+      state = {plan:s.plan, records:s.records, timer:null};
+      editingId = null;
+      commit();
+    }catch(err){ alert("올바른 백업 파일이 아닙니다."); }
+  };
+  fr.readAsText(file);
+}
+
+// 이벤트
+document.querySelectorAll("nav button").forEach(b =>
+  b.addEventListener("click", () => { editingId = null; setTab(b.dataset.tab); }));
+
+view.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if(!b) return;
+  const d = b.dataset;
+  switch(d.act){
+    case "prev": move(-1); break;
+    case "next": move(1); break;
+    case "goto": curDate = d.date; setTab("today"); break;
+    case "savePure": { const r = rec(curDate); r.pure = clampPure(parseInt(document.getElementById("pure").value, 10)); commit(); break; }
+    case "add": { const r = rec(curDate); r.pure = clampPure((r.pure||0) + Number(d.n)); commit(); break; }
+    case "saveMemo": rec(curDate).memo = document.getElementById("memo").value; commit(); break;
+    case "timerStart": state.timer = {date: curDate, start: Date.now()}; commit(); break;
+    case "timerStop": stopTimer(); break;
+    case "savePlan": savePlan(); break;
+    case "editPlan": editingId = d.id; render(); break;
+    case "cancelEdit": editingId = null; render(); break;
+    case "delPlan":
+      if(confirm("이 계획을 삭제할까요?")){ state.plan = state.plan.filter(p => p.id !== d.id); editingId = null; commit(); }
+      break;
+    case "resetPlan":
+      if(confirm("계획표를 기본 예시로 되돌릴까요? 현재 계획은 사라집니다.")){ state.plan = JSON.parse(JSON.stringify(DEFAULT_PLAN)); editingId = null; commit(); }
+      break;
+    case "export": exportData(); break;
+    case "resetAll":
+      if(confirm("모든 기록과 계획을 지울까요? 되돌릴 수 없습니다.")){
+        state = {plan: JSON.parse(JSON.stringify(DEFAULT_PLAN)), records:{}, timer:null};
+        editingId = null; commit();
+      }
+      break;
+  }
+});
+
+view.addEventListener("change", e => {
+  const t = e.target;
+  if(t.dataset.done){
+    rec(curDate).done[t.dataset.done] = t.checked;
+    commit();
+  } else if(t.id === "dpick"){
+    if(DATES.includes(t.value)){ curDate = t.value; render(); }
+    else { alert(`${START} ~ ${END} 사이 날짜를 선택하세요.`); t.value = curDate; }
+  } else if(t.id === "imp"){
+    importData(t.files[0]);
+  }
+});
+
+setInterval(updateTimerText, 1000);
+setTab("today");
+</script>
+</body>
+</html>
